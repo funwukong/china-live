@@ -75,17 +75,21 @@ class Spider(BaseSpider):
                 continue
             if current is None:
                 continue
-            name, group, tvg_name, logo = current
+            name, group, tvg_name, logo, quality_source = current
             current = None
-            quality = self._quality(name)
+            # Keep using the source labels to select 1080p entries, then clean
+            # those annotations from every name shown in the output playlist.
+            quality = self._quality(name + " " + quality_source)
             if quality != 1080:
                 continue
+            display_name = self._clean_name(name)
+            clean_tvg_name = self._clean_name(tvg_name)
             number += 1
             bucket = groups.setdefault(group, [])
             bucket.append({
-                "name": name,
-                "tvgName": tvg_name or name,
-                "tvgId": tvg_name or name,
+                "name": display_name,
+                "tvgName": clean_tvg_name or display_name,
+                "tvgId": clean_tvg_name or display_name,
                 "number": "{:02d}".format(number),
                 "logo": logo or "",
                 "urls": [line],
@@ -107,7 +111,12 @@ class Spider(BaseSpider):
         title = line.split(",", 1)[1].strip() if "," in line else attrs.get("tvg-name", "")
         name = attrs.get("tvg-name") or title
         group = attrs.get("group-title") or "未分組"
-        return name, group, title, attrs.get("tvg-logo", "")
+        return name, group, attrs.get("tvg-name", ""), attrs.get("tvg-logo", ""), title
+
+    @staticmethod
+    def _clean_name(name):
+        """Remove bracketed quality/codec annotations and tidy whitespace."""
+        return re.sub(r"\s+", " ", re.sub(r"\s*\[[^\]]*\]", "", name or "")).strip()
 
     @staticmethod
     def _quality(name):
