@@ -31,7 +31,7 @@ class Spider(BaseSpider):
         self._cache_at = 0.0
 
     def getName(self):
-        return "自訂聚合源 (1080P)"
+        return "自訂聚合源"
 
     def liveContent(self, url):
         now = time.time()
